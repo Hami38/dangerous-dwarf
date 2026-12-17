@@ -171,6 +171,23 @@ const others = [
   </div>
 </Layout>
 
+<script>
+  // Cały wiersz tabeli działa jak link z nazwy projektu (zamiast ::after, którego Safari nie zamyka w <tr>)
+  document.querySelectorAll<HTMLTableRowElement>('.wk-row').forEach((row) => {
+    const link = row.querySelector<HTMLAnchorElement>('.wk-project-link');
+    if (!link) return;
+    const open = (e: MouseEvent) => {
+      if ((e.target as Element).closest('a')) return; // klik w sam link obsługuje przeglądarka
+      if (window.getSelection()?.toString()) return; // zaznaczanie tekstu to nie klik
+      const newTab = e.metaKey || e.ctrlKey || e.button === 1;
+      if (newTab && !link.getAttribute('href')?.startsWith('#')) window.open(link.href, '_blank', 'noopener');
+      else link.click();
+    };
+    row.addEventListener('click', open);
+    row.addEventListener('auxclick', (e) => { if (e.button === 1) open(e); });
+  });
+</script>
+
 <style>
   /* ── Typografia ─────────────────────────────────────────────── */
   .wk-overline {
@@ -260,21 +277,16 @@ const others = [
     transition: color 0.3s ease;
   }
 
-  /* Cały wiersz klikalny: link w nazwie projektu rozciągnięty na wiersz (jeden link na wiersz dla czytników ekranu) */
-  .wk-row { position: relative; transition: background-color 0.2s ease; }
+  /* Cały wiersz klikalny przez skrypt na dole strony (jeden link na wiersz dla czytników ekranu).
+     Nie rozciągamy linku przez ::after na wiersz: Safari ignoruje position: relative na <tr>,
+     więc warstwy linków przykrywały górę strony i pierwsze wiersze przestawały działać. */
+  .wk-row { position: relative; cursor: pointer; transition: background-color 0.2s ease; }
   .wk-table tbody .wk-year,
   .wk-table thead th:first-child { padding-left: 12px; }
   .wk-table thead td { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-  .wk-project-link::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 8px;
-  }
   .wk-row:hover { background: rgba(255, 255, 255, 0.04); }
   .wk-row:hover .wk-project-link { color: var(--brand-main); }
-  .wk-project-link:focus-visible { outline: none; }
-  .wk-project-link:focus-visible::after { outline: 2px solid var(--brand-main); outline-offset: -2px; }
+  .wk-project-link:focus-visible { outline: 2px solid var(--brand-main); outline-offset: 4px; border-radius: 4px; }
 
   .wk-go { width: 32px; padding-right: 12px !important; color: rgba(255, 255, 255, 0.35); }
   .wk-go svg { display: block; transition: transform 0.2s ease, color 0.2s ease; }
